@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Alarm</title>
+<style>
+:root{--bg:#2E3136;--card:#3C4047;--card2:#4A4F57;--kh:#C9D1A7;--kh2:#E4E9CF;--khd:#3A4220;--khm:#5E6B35;--tx:#ECECEC;--mut:#B0B4BA;--on:#3FA34D;--off:#D33B3B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.scr{display:none;padding:14px 12px 24px;min-height:100vh}
+.scr.act{display:block}
+.top{background:var(--kh);border-radius:16px;padding:14px;color:var(--khd)}
+.ttl{text-align:center;font-size:17px;font-weight:600;letter-spacing:.5px}
+.trow{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 8px;position:relative}
+.tbig{background:var(--kh2);border-radius:12px;padding:6px 16px;font-size:44px;font-weight:700;color:var(--khd);position:relative}
+.tbig input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.days{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.chip{border-radius:8px;padding:6px 9px;font-size:14px;background:var(--kh2);color:var(--khd);border:none}
+.chip.sel{background:var(--khm);color:var(--kh2)}
+.kur{background:var(--kh2);border-radius:10px;padding:9px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.sw{width:52px;height:30px;border-radius:15px;background:var(--off);position:relative;flex:none;border:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+.sw.on{background:var(--on)}
+.sw.on::after{left:25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.pre{background:var(--card);border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:66px}
+.pre .nm{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px}
+.pre .tm{font-size:24px;font-weight:700}
+.near{background:var(--card2);border-radius:12px;padding:10px;margin-top:12px;text-align:center}
+.near .l{font-size:12px;color:var(--mut)}
+.near .v{font-size:15px;font-weight:600;margin-top:2px}
+.bbar{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.bb{background:var(--kh);color:var(--khd);border:none;border-radius:12px;padding:15px 6px;font-size:16px;font-weight:600}
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{background:var(--card);color:var(--tx);border:none;border-radius:10px;padding:9px 14px;font-size:16px}
+.hdr h2{margin:0;font-size:19px;color:var(--kh)}
+.btn{background:var(--kh);color:var(--khd);border:none;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:600}
+.btn.g{background:var(--card2);color:var(--tx)}
+.btn.r{background:var(--off);color:#fff}
+.btn.w{width:100%}
+.fi{background:var(--card);border-radius:12px;padding:11px;margin-top:9px;display:flex;gap:10px;align-items:flex-start}
+.fi .d{flex:1}
+.fi .a{font-size:16px;font-weight:600;color:var(--kh)}
+.fi .b{font-size:15px;margin-top:3px}
+.fi .c{font-size:12px;color:var(--mut);margin-top:4px}
+.fi.past{opacity:.5}
+.x{background:var(--card2);color:var(--tx);border:none;border-radius:8px;padding:7px 10px;font-size:14px}
+.sec{font-size:13px;color:var(--mut);margin:16px 2px 4px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center;z-index:9}
+.modal.act{display:flex}
+.sheet{background:var(--bg);width:100%;border-radius:18px 18px 0 0;padding:16px;max-height:92vh;overflow:auto;border-top:2px solid var(--kh)}
+.sheet h3{margin:0 0 12px;color:var(--kh);font-size:18px}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input.in,textarea.in{width:100%;background:var(--card);color:var(--tx);border:1px solid #555a62;border-radius:10px;padding:11px;font-size:17px;font-family:inherit;user-select:text}
+input[type=date].in,input[type=time].in{color-scheme:dark}
+.ck{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:10px;padding:11px;margin-top:7px;font-size:16px}
+.ck input{width:22px;height:22px;accent-color:var(--on)}
+.row{display:flex;gap:9px;margin-top:14px}
+.row>*{flex:1}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:14px}
+.tab{background:var(--card);color:var(--tx);border:none;border-radius:10px;padding:10px 2px;font-size:13px}
+.tab.sel{background:var(--kh);color:var(--khd);font-weight:600}
+.pane{display:none}
+.pane.act{display:block}
+.big{font-size:54px;font-weight:700;text-align:center;color:var(--kh);font-variant-numeric:tabular-nums;margin:22px 0}
+.laps div{display:flex;justify-content:space-between;background:var(--card);border-radius:8px;padding:9px 12px;margin-top:6px;font-variant-numeric:tabular-nums}
+.qk{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{font-size:12px;color:var(--mut);padding:4px 0}
+.cal .c{background:var(--card);border-radius:8px;padding:9px 0;font-size:15px;position:relative;min-height:40px}
+.cal .c.t{outline:2px solid var(--kh)}
+.cal .c.s{background:var(--khm)}
+.cal .c.e{background:transparent}
+.cal .c i{position:absolute;bottom:4px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:3px;background:#5BC0EB}
+.cnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cnav b{font-size:17px;color:var(--kh)}
+.empty{color:var(--mut);text-align:center;padding:20px 0;font-size:14px}
+.foot{text-align:center;color:#777c84;font-size:11px;margin-top:18px}
+</style>
+</head>
+<body>
+
+<!-- ANA EKRAN -->
+<div class="scr act" id="s-main">
+  <div class="top">
+    <div class="ttl">ALARM KURMA YERİ</div>
+    <div class="trow">
+      <div class="tbig"><span id="mainTime">07:00</span><input type="time" id="mainTimeIn"></div>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="kur">
+      <div><b>Kurulu alarm:</b> <span id="kurTxt">Yok</span></div>
+      <button class="sw" id="mainSw"></button>
+    </div>
+  </div>
+  <div class="grid" id="presets"></div>
+  <div class="near" id="nearBox">
+    <div class="l">En yakın ileri alarm</div>
+    <div class="v" id="nearTxt">Yok</div>
+  </div>
+  <div class="bbar">
+    <button class="bb" onclick="show('s-tools')">🛠 Araçlar</button>
+    <button class="bb" onclick="show('s-future')">📅 İleri alarmlar</button>
+  </div>
+</div>
+
+<!-- İLERİ ALARMLAR -->
+<div class="scr" id="s-future">
+  <div class="hdr"><button class="back" onclick="goBack()">‹ Geri</button><h2>İleri dönük alarmlar</h2></div>
+  <button class="btn w" onclick="openFuture()">+ Yeni ileri alarm</button>
+  <div id="futList"></div>
+</div>
+
+<!-- ARAÇLAR -->
+<div class="scr" id="s-tools">
+  <div class="hdr"><button class="back" onclick="goBack()">‹ Geri</button><h2>Araçlar</h2></div>
+  <div class="tabs">
+    <button class="tab sel" data-p="p-sw">Kronometre</button>
+    <button class="tab" data-p="p-tm">Zamanlayıcı</button>
+    <button class="tab" data-p="p-lap">Tur saati</button>
+    <button class="tab" data-p="p-cal">Takvim</button>
+  </div>
+
+  <div class="pane act" id="p-sw">
+    <div class="big" id="swDisp">00:00.00</div>
+    <div class="row"><button class="btn" id="swStart">Başlat</button><button class="btn g" id="swReset">Sıfırla</button></div>
+  </div>
+
+  <div class="pane" id="p-tm">
+    <div class="big" id="tmDisp">00:00</div>
+    <div class="qk" id="tmQuick"></div>
+    <div class="row" style="margin-top:4px">
+      <div><label class="f">Dakika</label><input class="in" type="number" id="tmMin" min="0" max="999" value="5" inputmode="numeric"></div>
+      <div><label class="f">Saniye</label><input class="in" type="number" id="tmSec" min="0" max="59" value="0" inputmode="numeric"></div>
+    </div>
+    <div class="row"><button class="btn" id="tmStart">Başlat</button><button class="btn r" id="tmStop">Durdur</button></div>
+  </div>
+
+  <div class="pane" id="p-lap">
+    <div class="big" id="lapDisp">00:00.00</div>
+    <div class="row"><button class="btn" id="lapStart">Başlat</button><button class="btn g" id="lapBtn">Tur</button><button class="btn g" id="lapReset">Sıfırla</button></div>
+    <div class="laps" id="lapList"></div>
+  </div>
+
+  <div class="pane" id="p-cal">
+    <div class="cnav"><button class="x" id="calPrev">‹</button><b id="calTitle"></b><button class="x" id="calNext">›</button></div>
+    <div class="cal" id="calGrid"></div>
+    <div id="calDay"></div>
+  </div>
+
+  <div class="sec">Ses ve izinler</div>
+  <div class="row" style="margin-top:4px"><button class="btn g" onclick="testSound('buzz')">Buzzer dene</button><button class="btn g" onclick="testSound('water')">Su sesi dene</button></div>
+  <button class="btn g w" style="margin-top:9px" onclick="A.openSettings&&A.openSettings()">İzinleri kontrol et</button>
+  <div class="foot">Hakan Canlan tarafından hazırlanmıştır</div>
+</div>
+
+<!-- SABİT ALARM DÜZENLE -->
+<div class="modal" id="m-pre"><div class="sheet">
+  <h3 id="preTitle">Sabit alarm</h3>
+  <label class="f">Saat</label><input class="in" type="time" id="preTime">
+  <label class="f">İsim (isteğe bağlı)</label><input class="in" type="text" id="preName" maxlength="20" placeholder="Sabah, ilaç, namaz...">
+  <div class="row"><button class="btn g" onclick="closeM()">Vazgeç</button><button class="btn" id="preSave">Kaydet</button></div>
+</div></div>
+
+<!-- İLERİ ALARM FORMU -->
+<div class="modal" id="m-fut"><div class="sheet">
+  <h3 id="futTitle">Yeni ileri alarm</h3>
+  <div class="row" style="margin-top:0">
+    <div><label class="f">Tarih</label><input class="in" type="date" id="fDate"></div>
+    <div><label class="f">Saat</label><input class="in" type="time" id="fTime"></div>
+  </div>
+  <label class="f">Açıklama</label><textarea class="in" id="fDesc" rows="2" maxlength="120" placeholder="Banka randevusu, doktor, toplantı..."></textarea>
+  <label class="f">Önceden hatırlat</label>
+  <label class="ck"><input type="checkbox" id="f1d" checked> 1 gün önce</label>
+  <label class="ck"><input type="checkbox" id="f1h" checked> 1 saat önce</label>
+  <label class="ck"><input type="checkbox" id="f10" checked> 10 dk önce</label>
+  <div class="row"><button class="btn g" onclick="closeM()">Vazgeç</button><button class="btn" id="fSave">Kaydet</button></div>
+  <button class="btn r w" id="fDel" style="margin-top:9px;display:none">Sil</button>
+</div></div>
+
+<script>
+var A = window.Android || {
+  getState:function(){return localStorage.getItem('st')||'null'},
+  saveState:function(s){localStorage.setItem('st',s)},
+  startTimer:function(ms){localStorage.setItem('tm',Date.now()+ms)},
+  cancelTimer:function(){localStorage.setItem('tm',0)},
+  getTimerAt:function(){return +(localStorage.getItem('tm')||0)},
+  toast:function(s){console.log(s)},
+  testSound:function(k){alert('Ses: '+k)}
+};
+var DN=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+var MN=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+var DL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+var S;
+function p2(n){return (n<10?'0':'')+n}
+function defState(){
+  var d=[[6,0],[6,30],[7,0],[7,30],[8,0],[12,0],[18,0],[22,0]];
+  return {main:{h:7,m:0,enabled:false,days:[]},presets:d.map(function(x){return{h:x[0],m:x[1],enabled:false,name:''}}),future:[]};
+}
+function load(){
+  try{S=JSON.parse(A.getState())}catch(e){S=null}
+  if(!S||!S.main||!S.presets)S=defState();
+  if(!S.future)S.future=[];
+}
+function save(){A.saveState(JSON.stringify(S));render()}
+
+/* ---------- ekranlar ---------- */
+var stack=['s-main'];
+function show(id){
+  document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('act')});
+  document.getElementById(id).classList.add('act');
+  if(stack[stack.length-1]!==id)stack.push(id);
+  window.scrollTo(0,0);render();
+}
+function closeM(){document.querySelectorAll('.modal').forEach(function(m){m.classList.remove('act')})}
+function goBack(){
+  var open=document.querySelector('.modal.act');
+  if(open){closeM();return true}
+  if(stack.length>1){stack.pop();var id=stack[stack.length-1];
+    document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('act')});
+    document.getElementById(id).classList.add('act');render();return true}
+  return false;
+}
+window.onAppResume=function(){load();render()};
+
+/* ---------- ana alarm ---------- */
+function nextDaily(h,m,days){
+  var now=new Date(),d=new Date();d.setHours(h,m,0,0);
+  for(var i=0;i<9;i++){
+    var di=(d.getDay()+6)%7;
+    if(d>now&&(days.length===0||days.indexOf(di)>=0))return d;
+    d.setDate(d.getDate()+1);d.setHours(h,m,0,0);
+  }
+  return d;
+}
+function leftTxt(t){
+  var ms=t-Date.now();if(ms<0)return '';
+  var mi=Math.round(ms/60000),g=Math.floor(mi/1440),s=Math.floor(mi%1440/60),d=mi%60;
+  var r=[];if(g)r.push(g+' gün');if(s)r.push(s+' sa');if(d||!r.length)r.push(d+' dk');
+  return r.join(' ')+' sonra';
+}
+function daysTxt(days){
+  if(days.length===0)return 'tek sefer';
+  if(days.length===7)return 'her gün';
+  var s=days.slice().sort().join(',');
+  if(s==='0,1,2,3,4')return 'hafta içi';
+  if(s==='5,6')return 'hafta sonu';
+  return days.slice().sort().map(function(i){return DN[i]}).join(' ');
+}
+function renderMain(){
+  var m=S.main;
+  document.getElementById('mainTime').textContent=p2(m.h)+':'+p2(m.m);
+  document.getElementById('mainTimeIn').value=p2(m.h)+':'+p2(m.m);
+  var dw=document.getElementById('days');dw.innerHTML='';
+  var all=document.createElement('button');all.className='chip'+(m.days.length===7?' sel':'');all.textContent='Her gün';
+  all.onclick=function(){m.days=m.days.length===7?[]:[0,1,2,3,4,5,6];m.enabled=true;save()};dw.appendChild(all);
+  DN.forEach(function(n,i){
+    var b=document.createElement('button');b.className='chip'+(m.days.indexOf(i)>=0?' sel':'');b.textContent=n;
+    b.onclick=function(){var k=m.days.indexOf(i);if(k>=0)m.days.splice(k,1);else m.days.push(i);m.enabled=true;save()};
+    dw.appendChild(b);
+  });
+  var sw=document.getElementById('mainSw');sw.className='sw'+(m.enabled?' on':'');
+  document.getElementById('kurTxt').textContent=m.enabled?
+    p2(m.h)+':'+p2(m.m)+' · '+daysTxt(m.days)+' · '+leftTxt(nextDaily(m.h,m.m,m.days)):'Yok';
+}
+document.getElementById('mainTimeIn').addEventListener('change',function(){
+  var v=this.value.split(':');if(v.length<2)return;
+  S.main.h=+v[0];S.main.m=+v[1];S.main.enabled=true;save();
+  A.toast('Alarm kuruldu: '+leftTxt(nextDaily(S.main.h,S.main.m,S.main.days)));
+});
+document.getElementById('mainSw').onclick=function(){
+  S.main.enabled=!S.main.enabled;save();
+  if(S.main.enabled)A.toast('Alarm açık: '+leftTxt(nextDaily(S.main.h,S.main.m,S.main.days)));
+};
+
+/* ---------- 8 sabit alarm ---------- */
+var editPre=-1;
+function renderPresets(){
+  var g=document.getElementById('presets');g.innerHTML='';
+  S.presets.forEach(function(p,i){
+    var d=document.createElement('div');d.className='pre';
+    var l=document.createElement('div');l.style.flex='1';
+    l.innerHTML='<div class="nm"></div><div class="tm">'+p2(p.h)+':'+p2(p.m)+'</div>';
+    l.querySelector('.nm').textContent=p.name||('Alarm '+(i+1));
+    l.onclick=function(){openPre(i)};
+    var sw=document.createElement('button');sw.className='sw'+(p.enabled?' on':'');
+    sw.onclick=function(){p.enabled=!p.enabled;save();if(p.enabled)A.toast((p.name||('Alarm '+(i+1)))+': '+leftTxt(nextDaily(p.h,p.m,[])))};
+    d.appendChild(l);d.appendChild(sw);g.appendChild(d);
+  });
+}
+function openPre(i){
+  editPre=i;var p=S.presets[i];
+  document.getElementById('preTitle').textContent='Sabit alarm '+(i+1);
+  document.getElementById('preTime').value=p2(p.h)+':'+p2(p.m);
+  document.getElementById('preName').value=p.name||'';
+  document.getElementById('m-pre').classList.add('act');
+}
+document.getElementById('preSave').onclick=function(){
+  var p=S.presets[editPre],v=document.getElementById('preTime').value.split(':');
+  if(v.length>=2){p.h=+v[0];p.m=+v[1]}
+  p.name=document.getElementById('preName').value.trim();
+  closeM();save();
+};
+
+/* ---------- ileri alarmlar ---------- */
+var editFut=null;
+function fmtFull(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+' '+DL[d.getDay()]+' · '+p2(d.getHours())+':'+p2(d.getMinutes())}
+function preTxt(f){var r=[];if(f.pre1d)r.push('1 gün önce');if(f.pre1h)r.push('1 saat önce');if(f.pre10m)r.push('10 dk önce');return r.length?'Hatırlatma: '+r.join(', '):'Önceden hatırlatma yok'}
+function sortedFuture(){return S.future.slice().sort(function(a,b){return a.at-b.at})}
+function renderNear(){
+  var now=Date.now(),n=sortedFuture().filter(function(f){return f.at>now})[0];
+  document.getElementById('nearTxt').textContent=n?fmtFull(n.at)+' · '+(n.desc||'İleri alarm')+' ('+leftTxt(n.at)+')':'Yok';
+}
+document.getElementById('nearBox').onclick=function(){show('s-future')};
+function futItem(f,past){
+  var d=document.createElement('div');d.className='fi'+(past?' past':'');
+  d.innerHTML='<div class="d"><div class="a"></div><div class="b"></div><div class="c"></div></div>';
+  d.querySelector('.a').textContent=fmtFull(f.at);
+  d.querySelector('.b').textContent=f.desc||'İleri alarm';
+  d.querySelector('.c').textContent=past?'Geçti':preTxt(f)+' · '+leftTxt(f.at);
+  d.querySelector('.d').onclick=function(){openFuture(f)};
+  var x=document.createElement('button');x.className='x';x.textContent='Sil';
+  x.onclick=function(){if(confirm('Bu alarm silinsin mi?')){S.future=S.future.filter(function(o){return o.id!==f.id});save()}};
+  d.appendChild(x);return d;
+}
+function renderFuture(){
+  var w=document.getElementById('futList');w.innerHTML='';
+  var now=Date.now(),all=sortedFuture(),up=all.filter(function(f){return f.at>now}),past=all.filter(function(f){return f.at<=now}).reverse();
+  if(!up.length){var e=document.createElement('div');e.className='empty';e.textContent='Kurulu ileri alarm yok';w.appendChild(e)}
+  up.forEach(function(f){w.appendChild(futItem(f,false))});
+  if(past.length){var s=document.createElement('div');s.className='sec';s.textContent='Geçmiş';w.appendChild(s);
+    past.forEach(function(f){w.appendChild(futItem(f,true))})}
+}
+function toDateIn(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function openFuture(f,date){
+  editFut=f||null;
+  document.getElementById('futTitle').textContent=f?'İleri alarmı düzenle':'Yeni ileri alarm';
+  var d=f?new Date(f.at):(date||new Date(Date.now()+86400000));
+  if(!f&&!date)d.setHours(9,0,0,0);
+  document.getElementById('fDate').value=toDateIn(d);
+  document.getElementById('fTime').value=f||date?p2(d.getHours())+':'+p2(d.getMinutes()):'09:00';
+  if(!f&&date)document.getElementById('fTime').value='09:00';
+  document.getElementById('fDesc').value=f?f.desc:'';
+  document.getElementById('f1d').checked=f?!!f.pre1d:true;
+  document.getElementById('f1h').checked=f?!!f.pre1h:true;
+  document.getElementById('f10').checked=f?!!f.pre10m:true;
+  document.getElementById('fDel').style.display=f?'block':'none';
+  document.getElementById('m-fut').classList.add('act');
+}
+document.getElementById('fSave').onclick=function(){
+  var ds=document.getElementById('fDate').value,ts=document.getElementById('fTime').value;
+  if(!ds||!ts){A.toast('Tarih ve saat seç');return}
+  var a=ds.split('-'),b=ts.split(':');
+  var at=new Date(+a[0],+a[1]-1,+a[2],+b[0],+b[1],0,0).getTime();
+  if(at<=Date.now()){A.toast('Geçmiş bir zaman seçtin');return}
+  var o=editFut||{id:'f'+Date.now()+Math.floor(Math.random()*1000)};
+  o.at=at;o.desc=document.getElementById('fDesc').value.trim();
+  o.pre1d=document.getElementById('f1d').checked;o.pre1h=document.getElementById('f1h').checked;o.pre10m=document.getElementById('f10').checked;
+  if(!editFut)S.future.push(o);
+  closeM();save();A.toast('İleri alarm kaydedildi: '+leftTxt(at));
+};
+document.getElementById('fDel').onclick=function(){
+  if(!editFut)return;S.future=S.future.filter(function(o){return o.id!==editFut.id});closeM();save();
+};
+
+/* ---------- araçlar: sekmeler ---------- */
+document.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('sel')});t.classList.add('sel');
+  document.querySelectorAll('.pane').forEach(function(x){x.classList.remove('act')});
+  document.getElementById(t.dataset.p).classList.add('act');renderCal();
+}});
+function fmtSw(ms){var cs=Math.floor(ms/10)%100,s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);
+  return (h?h+':'+p2(m%60):p2(m))+':'+p2(s%60)+'.'+p2(cs)}
+function makeWatch(disp,startBtn,resetBtn,onTick){
+  var w={run:false,base:0,acc:0,get:function(){return w.acc+(w.run?Date.now()-w.base:0)}};
+  startBtn.onclick=function(){if(w.run){w.acc+=Date.now()-w.base;w.run=false;startBtn.textContent='Devam'}
+    else{w.base=Date.now();w.run=true;startBtn.textContent='Durdur'}};
+  resetBtn.onclick=function(){w.run=false;w.acc=0;startBtn.textContent='Başlat';disp.textContent=fmtSw(0);if(onTick)onTick(true)};
+  setInterval(function(){if(w.run)disp.textContent=fmtSw(w.get())},33);
+  return w;
+}
+makeWatch(document.getElementById('swDisp'),document.getElementById('swStart'),document.getElementById('swReset'));
+var laps=[];
+var lw=makeWatch(document.getElementById('lapDisp'),document.getElementById('lapStart'),document.getElementById('lapReset'),function(){laps=[];renderLaps()});
+document.getElementById('lapBtn').onclick=function(){if(!lw.run)return;laps.unshift(lw.get());renderLaps()};
+function renderLaps(){var l=document.getElementById('lapList');l.innerHTML='';
+  laps.forEach(function(t,i){var prev=laps[i+1]||0,n=laps.length-i;var d=document.createElement('div');
+    d.innerHTML='<span>Tur '+n+'</span><span>'+fmtSw(t-prev)+'</span><span style="color:var(--mut)">'+fmtSw(t)+'</span>';l.appendChild(d)})}
+
+/* ---------- zamanlayıcı ---------- */
+[1,3,5,10,15,30].forEach(function(m){var b=document.createElement('button');b.className='btn g';b.textContent=m+' dk';
+  b.onclick=function(){document.getElementById('tmMin').value=m;document.getElementById('tmSec').value=0;startTm()};
+  document.getElementById('tmQuick').appendChild(b)});
+function startTm(){var ms=((+document.getElementById('tmMin').value||0)*60+(+document.getElementById('tmSec').value||0))*1000;
+  if(ms<=0){A.toast('Süre gir');return}A.startTimer(ms);A.toast('Zamanlayıcı başladı');tickTm()}
+document.getElementById('tmStart').onclick=startTm;
+document.getElementById('tmStop').onclick=function(){A.cancelTimer();tickTm()};
+function tickTm(){var at=+A.getTimerAt(),left=Math.max(0,at-Date.now()),s=Math.ceil(left/1000);
+  document.getElementById('tmDisp').textContent=(s>=3600?Math.floor(s/3600)+':'+p2(Math.floor(s%3600/60)):p2(Math.floor(s/60)))+':'+p2(s%60)}
+setInterval(tickTm,500);
+
+/* ---------- takvim ---------- */
+var calY=new Date().getFullYear(),calM=new Date().getMonth(),calSel=null;
+document.getElementById('calPrev').onclick=function(){calM--;if(calM<0){calM=11;calY--}renderCal()};
+document.getElementById('calNext').onclick=function(){calM++;if(calM>11){calM=0;calY++}renderCal()};
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+function renderCal(){
+  document.getElementById('calTitle').textContent=MN[calM]+' '+calY;
+  var g=document.getElementById('calGrid');g.innerHTML='';
+  DN.forEach(function(n){var h=document.createElement('div');h.className='h';h.textContent=n;g.appendChild(h)});
+  var first=new Date(calY,calM,1),off=(first.getDay()+6)%7,dim=new Date(calY,calM+1,0).getDate(),today=new Date();
+  for(var i=0;i<off;i++){var e=document.createElement('div');e.className='c e';g.appendChild(e)}
+  for(var d=1;d<=dim;d++){(function(d){
+    var dt=new Date(calY,calM,d),c=document.createElement('div');
+    c.className='c'+(sameDay(dt,today)?' t':'')+(calSel&&sameDay(dt,calSel)?' s':'');c.textContent=d;
+    if(S.future.some(function(f){return sameDay(new Date(f.at),dt)})){c.appendChild(document.createElement('i'))}
+    c.onclick=function(){calSel=dt;renderCal()};g.appendChild(c)})(d)}
+  var w=document.getElementById('calDay');w.innerHTML='';
+  if(calSel){
+    var s=document.createElement('div');s.className='sec';s.textContent=calSel.getDate()+' '+MN[calSel.getMonth()]+' '+DL[calSel.getDay()];w.appendChild(s);
+    var list=sortedFuture().filter(function(f){return sameDay(new Date(f.at),calSel)});
+    list.forEach(function(f){w.appendChild(futItem(f,f.at<=Date.now()))});
+    var b=document.createElement('button');b.className='btn w';b.style.marginTop='9px';b.textContent='+ Bu güne alarm ekle';
+    b.onclick=function(){openFuture(null,new Date(calSel))};w.appendChild(b);
+  }
+}
+function testSound(k){if(A.testSound)A.testSound(k)}
+
+function render(){renderMain();renderPresets();renderNear();renderFuture();renderCal()}
+load();render();
+setInterval(function(){renderMain();renderNear()},30000);
+</script>
+</body>
+</html>
