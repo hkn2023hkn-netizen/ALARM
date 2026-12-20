@@ -76,6 +76,16 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .cnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cnav b{font-size:17px;color:var(--kh)}
 .empty{color:var(--mut);text-align:center;padding:20px 0;font-size:14px}
+.wh{position:relative;display:flex;justify-content:center;gap:10px;height:220px;margin:6px 0 4px}
+.wcol{width:90px;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wcol::-webkit-scrollbar{display:none}
+.wcol div{height:44px;line-height:44px;text-align:center;font-size:30px;scroll-snap-align:center;color:var(--tx);font-variant-numeric:tabular-nums}
+.wband{position:absolute;left:50%;margin-left:-105px;width:210px;top:88px;height:44px;border-top:1px solid var(--kh);border-bottom:1px solid var(--kh);pointer-events:none;border-radius:6px;background:rgba(201,209,167,.08)}
+.wsep{font-size:30px;line-height:220px;color:var(--kh)}
+.tbtn{width:100%;background:var(--card);color:var(--tx);border:1px solid #555a62;border-radius:10px;padding:11px;font-size:22px;font-weight:600;text-align:left}
+.snd{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.snd .chip{font-size:13px}
+#m-wheel{z-index:20}
 .foot{text-align:center;color:#777c84;font-size:11px;margin-top:18px}
 </style>
 </head>
@@ -84,11 +94,11 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 <!-- ANA EKRAN -->
 <div class="scr act" id="s-main">
   <div class="top">
-    <div class="ttl">ALARM KURMA YERİ</div>
-    <div class="trow">
-      <div class="tbig"><span id="mainTime">07:00</span><input type="time" id="mainTimeIn"></div>
+        <div class="trow">
+      <div class="tbig" id="mainTimeBox"><span id="mainTime">07:00</span></div>
     </div>
     <div class="days" id="days"></div>
+    <div class="snd" id="mainSnd"></div>
     <div class="kur">
       <div><b>Kurulu alarm:</b> <span id="kurTxt">Yok</span></div>
       <button class="sw" id="mainSw"></button>
@@ -158,7 +168,8 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 <!-- SABİT ALARM DÜZENLE -->
 <div class="modal" id="m-pre"><div class="sheet">
   <h3 id="preTitle">Sabit alarm</h3>
-  <label class="f">Saat</label><input class="in" type="time" id="preTime">
+  <label class="f">Saat</label><button class="tbtn" id="preTime">07:00</button>
+  <label class="f">Alarm sesi</label><div class="snd" id="preSnd" style="justify-content:flex-start"></div>
   <label class="f">İsim (isteğe bağlı)</label><input class="in" type="text" id="preName" maxlength="20" placeholder="Sabah, ilaç, namaz...">
   <div class="row"><button class="btn g" onclick="closeM()">Vazgeç</button><button class="btn" id="preSave">Kaydet</button></div>
 </div></div>
@@ -168,15 +179,22 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
   <h3 id="futTitle">Yeni ileri alarm</h3>
   <div class="row" style="margin-top:0">
     <div><label class="f">Tarih</label><input class="in" type="date" id="fDate"></div>
-    <div><label class="f">Saat</label><input class="in" type="time" id="fTime"></div>
+    <div><label class="f">Saat</label><button class="tbtn" id="fTime" style="font-size:17px;padding:12px">09:00</button></div>
   </div>
   <label class="f">Açıklama</label><textarea class="in" id="fDesc" rows="2" maxlength="120" placeholder="Banka randevusu, doktor, toplantı..."></textarea>
+  <label class="f">Alarm sesi</label><div class="snd" id="fSnd" style="justify-content:flex-start"></div>
   <label class="f">Önceden hatırlat</label>
   <label class="ck"><input type="checkbox" id="f1d" checked> 1 gün önce</label>
   <label class="ck"><input type="checkbox" id="f1h" checked> 1 saat önce</label>
   <label class="ck"><input type="checkbox" id="f10" checked> 10 dk önce</label>
   <div class="row"><button class="btn g" onclick="closeM()">Vazgeç</button><button class="btn" id="fSave">Kaydet</button></div>
   <button class="btn r w" id="fDel" style="margin-top:9px;display:none">Sil</button>
+</div></div>
+
+<div class="modal" id="m-wheel"><div class="sheet">
+  <h3 id="wTitle">Saat seç</h3>
+  <div class="wh"><div class="wband"></div><div class="wcol" id="wH"></div><div class="wsep">:</div><div class="wcol" id="wM"></div></div>
+  <div class="row"><button class="btn g" id="wCancel">Vazgeç</button><button class="btn" id="wOk">Tamam</button></div>
 </div></div>
 
 <script>
@@ -203,6 +221,22 @@ function load(){
   if(!S||!S.main||!S.presets)S=defState();
   if(!S.future)S.future=[];
 }
+var SN={water:'Su sesi',buzz:'Buzzer'};
+function sndChips(el,cur,cb){el.innerHTML='';['water','buzz'].forEach(function(k){var b=document.createElement('button');
+  b.className='chip'+(cur===k?' sel':'');b.textContent=(k==='water'?'💧 ':'🔔 ')+SN[k];b.onclick=function(e){e.preventDefault();cb(k)};el.appendChild(b)})}
+var IH=44,wCb=null;
+function fillCol(el,n){el.innerHTML='';for(var i=0;i<2;i++)el.appendChild(document.createElement('div'));
+  for(var k=0;k<n;k++){var d=document.createElement('div');d.textContent=p2(k);el.appendChild(d)}
+  for(var i=0;i<2;i++)el.appendChild(document.createElement('div'))}
+fillCol(document.getElementById('wH'),24);fillCol(document.getElementById('wM'),60);
+function colVal(el,n){return Math.max(0,Math.min(n-1,Math.round(el.scrollTop/IH)))}
+function openWheel(h,m,title,cb){wCb=cb;document.getElementById('wTitle').textContent=title||'Saat seç';
+  var mw=document.getElementById('m-wheel');mw.classList.add('act');
+  var H=document.getElementById('wH'),M=document.getElementById('wM');
+  setTimeout(function(){H.scrollTop=h*IH;M.scrollTop=m*IH},0)}
+function closeWheel(){document.getElementById('m-wheel').classList.remove('act')}
+document.getElementById('wCancel').onclick=closeWheel;
+document.getElementById('wOk').onclick=function(){var h=colVal(document.getElementById('wH'),24),m=colVal(document.getElementById('wM'),60);closeWheel();if(wCb)wCb(h,m)};
 function save(){A.saveState(JSON.stringify(S));render()}
 
 /* ---------- ekranlar ---------- */
@@ -215,6 +249,7 @@ function show(id){
 }
 function closeM(){document.querySelectorAll('.modal').forEach(function(m){m.classList.remove('act')})}
 function goBack(){
+  if(document.getElementById('m-wheel').classList.contains('act')){closeWheel();return true}
   var open=document.querySelector('.modal.act');
   if(open){closeM();return true}
   if(stack.length>1){stack.pop();var id=stack[stack.length-1];
@@ -251,7 +286,7 @@ function daysTxt(days){
 function renderMain(){
   var m=S.main;
   document.getElementById('mainTime').textContent=p2(m.h)+':'+p2(m.m);
-  document.getElementById('mainTimeIn').value=p2(m.h)+':'+p2(m.m);
+  sndChips(document.getElementById('mainSnd'),m.sound||'water',function(k){m.sound=k;save()});
   var dw=document.getElementById('days');dw.innerHTML='';
   var all=document.createElement('button');all.className='chip'+(m.days.length===7?' sel':'');all.textContent='Her gün';
   all.onclick=function(){m.days=m.days.length===7?[]:[0,1,2,3,4,5,6];m.enabled=true;save()};dw.appendChild(all);
@@ -264,18 +299,20 @@ function renderMain(){
   document.getElementById('kurTxt').textContent=m.enabled?
     p2(m.h)+':'+p2(m.m)+' · '+daysTxt(m.days)+' · '+leftTxt(nextDaily(m.h,m.m,m.days)):'Yok';
 }
-document.getElementById('mainTimeIn').addEventListener('change',function(){
-  var v=this.value.split(':');if(v.length<2)return;
-  S.main.h=+v[0];S.main.m=+v[1];S.main.enabled=true;save();
+document.getElementById('mainTimeBox').addEventListener('click',function(){openWheel(S.main.h,S.main.m,'Alarm saati',function(h,m){
+  S.main.h=h;S.main.m=m;S.main.enabled=true;save();
   A.toast('Alarm kuruldu: '+leftTxt(nextDaily(S.main.h,S.main.m,S.main.days)));
-});
+})});
 document.getElementById('mainSw').onclick=function(){
   S.main.enabled=!S.main.enabled;save();
   if(S.main.enabled)A.toast('Alarm açık: '+leftTxt(nextDaily(S.main.h,S.main.m,S.main.days)));
 };
 
 /* ---------- 8 sabit alarm ---------- */
-var editPre=-1;
+var editPre=-1,preH=7,preM=0,preS='water';
+function updPre(){document.getElementById('preTime').textContent=p2(preH)+':'+p2(preM);
+  sndChips(document.getElementById('preSnd'),preS,function(k){preS=k;updPre()})}
+document.getElementById('preTime').onclick=function(){openWheel(preH,preM,'Sabit alarm saati',function(h,m){preH=h;preM=m;updPre()})};
 function renderPresets(){
   var g=document.getElementById('presets');g.innerHTML='';
   S.presets.forEach(function(p,i){
@@ -292,19 +329,21 @@ function renderPresets(){
 function openPre(i){
   editPre=i;var p=S.presets[i];
   document.getElementById('preTitle').textContent='Sabit alarm '+(i+1);
-  document.getElementById('preTime').value=p2(p.h)+':'+p2(p.m);
+  preH=p.h;preM=p.m;preS=p.sound||'water';updPre();
   document.getElementById('preName').value=p.name||'';
   document.getElementById('m-pre').classList.add('act');
 }
 document.getElementById('preSave').onclick=function(){
-  var p=S.presets[editPre],v=document.getElementById('preTime').value.split(':');
-  if(v.length>=2){p.h=+v[0];p.m=+v[1]}
+  var p=S.presets[editPre];p.h=preH;p.m=preM;p.sound=preS;
   p.name=document.getElementById('preName').value.trim();
   closeM();save();
 };
 
 /* ---------- ileri alarmlar ---------- */
-var editFut=null;
+var editFut=null,fH=9,fM=0,fS='water';
+function updF(){document.getElementById('fTime').textContent=p2(fH)+':'+p2(fM);
+  sndChips(document.getElementById('fSnd'),fS,function(k){fS=k;updF()})}
+document.getElementById('fTime').onclick=function(){openWheel(fH,fM,'İleri alarm saati',function(h,m){fH=h;fM=m;updF()})};
 function fmtFull(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+' '+DL[d.getDay()]+' · '+p2(d.getHours())+':'+p2(d.getMinutes())}
 function preTxt(f){var r=[];if(f.pre1d)r.push('1 gün önce');if(f.pre1h)r.push('1 saat önce');if(f.pre10m)r.push('10 dk önce');return r.length?'Hatırlatma: '+r.join(', '):'Önceden hatırlatma yok'}
 function sortedFuture(){return S.future.slice().sort(function(a,b){return a.at-b.at})}
@@ -339,8 +378,8 @@ function openFuture(f,date){
   var d=f?new Date(f.at):(date||new Date(Date.now()+86400000));
   if(!f&&!date)d.setHours(9,0,0,0);
   document.getElementById('fDate').value=toDateIn(d);
-  document.getElementById('fTime').value=f||date?p2(d.getHours())+':'+p2(d.getMinutes()):'09:00';
-  if(!f&&date)document.getElementById('fTime').value='09:00';
+  if(f){fH=d.getHours();fM=d.getMinutes()}else{fH=9;fM=0}
+  fS=f&&f.sound?f.sound:'water';updF();
   document.getElementById('fDesc').value=f?f.desc:'';
   document.getElementById('f1d').checked=f?!!f.pre1d:true;
   document.getElementById('f1h').checked=f?!!f.pre1h:true;
@@ -349,13 +388,13 @@ function openFuture(f,date){
   document.getElementById('m-fut').classList.add('act');
 }
 document.getElementById('fSave').onclick=function(){
-  var ds=document.getElementById('fDate').value,ts=document.getElementById('fTime').value;
-  if(!ds||!ts){A.toast('Tarih ve saat seç');return}
-  var a=ds.split('-'),b=ts.split(':');
+  var ds=document.getElementById('fDate').value;
+  if(!ds){A.toast('Tarih seç');return}
+  var a=ds.split('-'),b=[fH,fM];
   var at=new Date(+a[0],+a[1]-1,+a[2],+b[0],+b[1],0,0).getTime();
   if(at<=Date.now()){A.toast('Geçmiş bir zaman seçtin');return}
   var o=editFut||{id:'f'+Date.now()+Math.floor(Math.random()*1000)};
-  o.at=at;o.desc=document.getElementById('fDesc').value.trim();
+  o.at=at;o.sound=fS;o.desc=document.getElementById('fDesc').value.trim();
   o.pre1d=document.getElementById('f1d').checked;o.pre1h=document.getElementById('f1h').checked;o.pre10m=document.getElementById('f10').checked;
   if(!editFut)S.future.push(o);
   closeM();save();A.toast('İleri alarm kaydedildi: '+leftTxt(at));

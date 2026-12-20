@@ -20,6 +20,9 @@ object Scheduler {
     private val hm = SimpleDateFormat("HH:mm", Locale("tr"))
     private val dt = SimpleDateFormat("d MMMM EEEE HH:mm", Locale("tr"))
 
+    private fun snd(o: JSONObject): String =
+        if (o.optString("sound", KIND_WATER) == KIND_BUZZ) KIND_BUZZ else KIND_WATER
+
     private fun dayIdx(cal: Calendar) = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
 
     fun nextDaily(h: Int, m: Int, days: Set<Int>, after: Long): Long {
@@ -44,7 +47,7 @@ object Scheduler {
             val arr = main.optJSONArray("days")
             if (arr != null) for (i in 0 until arr.length()) days.add(arr.getInt(i))
             val h = main.optInt("h"); val m = main.optInt("m")
-            out.add(Trigger(100, nextDaily(h, m, days, after), KIND_BUZZ,
+            out.add(Trigger(100, nextDaily(h, m, days, after), snd(main),
                 "Alarm " + String.format("%02d:%02d", h, m), 1, "main"))
         }
         val pr = st.optJSONArray("presets")
@@ -53,7 +56,7 @@ object Scheduler {
             if (!p.optBoolean("enabled")) continue
             val h = p.optInt("h"); val m = p.optInt("m")
             val name = p.optString("name", "").ifBlank { "Alarm ${i + 1}" }
-            out.add(Trigger(200 + i, nextDaily(h, m, emptySet(), after), KIND_BUZZ,
+            out.add(Trigger(200 + i, nextDaily(h, m, emptySet(), after), snd(p),
                 name + " · " + String.format("%02d:%02d", h, m), 1, "p$i"))
         }
         val fu = st.optJSONArray("future")
@@ -64,18 +67,18 @@ object Scheduler {
             val desc = f.optString("desc", "").ifBlank { "İleri alarm" }
             val base = 1000 + (Math.abs(id.hashCode()) % 150000) * 5
             val whenTxt = dt.format(at)
-            if (at > after) out.add(Trigger(base, at, KIND_WATER, desc + "\n" + whenTxt, 2, "f:$id"))
+            if (at > after) out.add(Trigger(base, at, snd(f), desc + "\n" + whenTxt, 2, "f:$id"))
             if (f.optBoolean("pre1d")) {
                 val t = at - 86_400_000L
-                if (t > after) out.add(Trigger(base + 1, t, KIND_WATER, "Yarın: $desc\n$whenTxt", 2, "f1d:$id"))
+                if (t > after) out.add(Trigger(base + 1, t, snd(f), "Yarın: $desc\n$whenTxt", 2, "f1d:$id"))
             }
             if (f.optBoolean("pre1h")) {
                 val t = at - 3_600_000L
-                if (t > after) out.add(Trigger(base + 2, t, KIND_WATER, "1 saat sonra: $desc\n$whenTxt", 2, "f1h:$id"))
+                if (t > after) out.add(Trigger(base + 2, t, snd(f), "1 saat sonra: $desc\n$whenTxt", 2, "f1h:$id"))
             }
             if (f.optBoolean("pre10m")) {
                 val t = at - 600_000L
-                if (t > after) out.add(Trigger(base + 3, t, KIND_WATER, "10 dk sonra: $desc\n$whenTxt", 2, "f10:$id"))
+                if (t > after) out.add(Trigger(base + 3, t, snd(f), "10 dk sonra: $desc\n$whenTxt", 2, "f10:$id"))
             }
         }
         val sn = Store.getSnoozes(c)
