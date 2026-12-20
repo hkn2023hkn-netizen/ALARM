@@ -77,6 +77,7 @@ class MainActivity : Activity() {
         web.setBackgroundColor(Color.parseColor("#2E3136"))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.textZoom = 100
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(Bridge(), "Android")
