@@ -24,7 +24,7 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-a
 .sw.on{background:var(--on)}
 .sw.on::after{left:25px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-.pre{background:var(--card);border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:66px}
+.pre{background:var(--card);border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:66px}
 .pre .nm{font-size:13px;line-height:1.25;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .pre .tm{font-size:24px;font-weight:700}
 .near{background:var(--card2);border-radius:12px;padding:10px;margin-top:12px;text-align:center}
@@ -86,6 +86,18 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .snd{display:flex;gap:6px;justify-content:center;margin-top:8px}
 .snd .chip{font-size:13px}
 #m-wheel{z-index:20}
+ #s-main.act{display:flex;flex-direction:column;min-height:100vh;padding:14px 12px 14px}
+#s-main .top{flex:1.15;display:flex;flex-direction:column;justify-content:center;padding:16px}
+#s-main .tbig{font-size:68px;padding:8px 26px}
+#s-main .chip{font-size:17px;padding:9px 12px}
+#s-main .days{gap:7px}
+#s-main .kur{font-size:16px;padding:12px;margin-top:14px}
+#s-main .grid{flex:2;grid-auto-rows:1fr}
+#s-main .pre .tm{font-size:31px}
+#s-main .pre .nm{font-size:15px}
+#s-main .near{padding:12px}
+#s-main .near .v{font-size:17px}
+#s-main .bb{padding:20px 6px;font-size:18px}
 .foot{text-align:center;color:#777c84;font-size:11px;margin-top:18px}
 </style>
 </head>
@@ -98,7 +110,6 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
       <div class="tbig" id="mainTimeBox"><span id="mainTime">07:00</span></div>
     </div>
     <div class="days" id="days"></div>
-    <div class="snd" id="mainSnd"></div>
     <div class="kur">
       <div><b>Kurulu alarm:</b> <span id="kurTxt">Yok</span></div>
       <button class="sw" id="mainSw"></button>
@@ -159,8 +170,11 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
     <div id="calDay"></div>
   </div>
 
-  <div class="sec">Ses ve izinler</div>
-  <div class="row" style="margin-top:4px"><button class="btn g" onclick="testSound('buzz')">Buzzer dene</button><button class="btn g" onclick="testSound('water')">Su sesi dene</button></div>
+  <div class="sec">Ayarlar</div>
+  <div class="fi" style="display:block"><div style="font-size:15px;margin-bottom:8px">Alarm sesi (tüm alarmlar)</div>
+    <div class="row" style="margin-top:0" id="sndSet"></div>
+    <div class="row" style="margin-top:8px"><button class="btn g" onclick="testSound(S.sound||'water')">▶ Sesi dinle</button></div>
+  </div>
   <button class="btn g w" style="margin-top:9px" onclick="A.openSettings&&A.openSettings()">İzinleri kontrol et</button>
   <div class="foot">Hakan Canlan tarafından hazırlanmıştır</div>
 </div>
@@ -169,7 +183,6 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 <div class="modal" id="m-pre"><div class="sheet">
   <h3 id="preTitle">Sabit alarm</h3>
   <label class="f">Saat</label><button class="tbtn" id="preTime">07:00</button>
-  <label class="f">Alarm sesi</label><div class="snd" id="preSnd" style="justify-content:flex-start"></div>
   <label class="f">İsim (isteğe bağlı)</label><input class="in" type="text" id="preName" maxlength="20" placeholder="Sabah, ilaç, namaz...">
   <div class="row"><button class="btn g" onclick="closeM()">Vazgeç</button><button class="btn" id="preSave">Kaydet</button></div>
 </div></div>
@@ -182,7 +195,6 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
     <div><label class="f">Saat</label><button class="tbtn" id="fTime" style="font-size:17px;padding:12px">09:00</button></div>
   </div>
   <label class="f">Açıklama</label><textarea class="in" id="fDesc" rows="2" maxlength="120" placeholder="Banka randevusu, doktor, toplantı..."></textarea>
-  <label class="f">Alarm sesi</label><div class="snd" id="fSnd" style="justify-content:flex-start"></div>
   <label class="f">Önceden hatırlat</label>
   <label class="ck"><input type="checkbox" id="f1d" checked> 1 gün önce</label>
   <label class="ck"><input type="checkbox" id="f1h" checked> 1 saat önce</label>
@@ -220,6 +232,7 @@ function load(){
   try{S=JSON.parse(A.getState())}catch(e){S=null}
   if(!S||!S.main||!S.presets)S=defState();
   if(!S.future)S.future=[];
+  if(!S.sound)S.sound='water';
   while(S.presets.length>6){var k=-1;for(var i=S.presets.length-1;i>=0;i--){if(!S.presets[i].name&&!S.presets[i].enabled){k=i;break}}
     if(k<0)k=S.presets.length-1;S.presets.splice(k,1);A.saveState(JSON.stringify(S))}
 }
@@ -288,7 +301,6 @@ function daysTxt(days){
 function renderMain(){
   var m=S.main;
   document.getElementById('mainTime').textContent=p2(m.h)+':'+p2(m.m);
-  sndChips(document.getElementById('mainSnd'),m.sound||'water',function(k){m.sound=k;save()});
   var dw=document.getElementById('days');dw.innerHTML='';
   var all=document.createElement('button');all.className='chip'+(m.days.length===7?' sel':'');all.textContent='Her gün';
   all.onclick=function(){m.days=m.days.length===7?[]:[0,1,2,3,4,5,6];m.enabled=true;save()};dw.appendChild(all);
@@ -312,8 +324,7 @@ document.getElementById('mainSw').onclick=function(){
 
 /* ---------- 8 sabit alarm ---------- */
 var editPre=-1,preH=7,preM=0,preS='water';
-function updPre(){document.getElementById('preTime').textContent=p2(preH)+':'+p2(preM);
-  sndChips(document.getElementById('preSnd'),preS,function(k){preS=k;updPre()})}
+function updPre(){document.getElementById('preTime').textContent=p2(preH)+':'+p2(preM);}
 document.getElementById('preTime').onclick=function(){openWheel(preH,preM,'Sabit alarm saati',function(h,m){preH=h;preM=m;updPre()})};
 function renderPresets(){
   var g=document.getElementById('presets');g.innerHTML='';
@@ -336,15 +347,14 @@ function openPre(i){
   document.getElementById('m-pre').classList.add('act');
 }
 document.getElementById('preSave').onclick=function(){
-  var p=S.presets[editPre];p.h=preH;p.m=preM;p.sound=preS;
+  var p=S.presets[editPre];p.h=preH;p.m=preM;
   p.name=document.getElementById('preName').value.trim();
   closeM();save();
 };
 
 /* ---------- ileri alarmlar ---------- */
 var editFut=null,fH=9,fM=0,fS='water';
-function updF(){document.getElementById('fTime').textContent=p2(fH)+':'+p2(fM);
-  sndChips(document.getElementById('fSnd'),fS,function(k){fS=k;updF()})}
+function updF(){document.getElementById('fTime').textContent=p2(fH)+':'+p2(fM);}
 document.getElementById('fTime').onclick=function(){openWheel(fH,fM,'İleri alarm saati',function(h,m){fH=h;fM=m;updF()})};
 function fmtFull(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+' '+DL[d.getDay()]+' · '+p2(d.getHours())+':'+p2(d.getMinutes())}
 function preTxt(f){var r=[];if(f.pre1d)r.push('1 gün önce');if(f.pre1h)r.push('1 saat önce');if(f.pre10m)r.push('10 dk önce');return r.length?'Hatırlatma: '+r.join(', '):'Önceden hatırlatma yok'}
@@ -396,7 +406,7 @@ document.getElementById('fSave').onclick=function(){
   var at=new Date(+a[0],+a[1]-1,+a[2],+b[0],+b[1],0,0).getTime();
   if(at<=Date.now()){A.toast('Geçmiş bir zaman seçtin');return}
   var o=editFut||{id:'f'+Date.now()+Math.floor(Math.random()*1000)};
-  o.at=at;o.sound=fS;o.desc=document.getElementById('fDesc').value.trim();
+  o.at=at;o.desc=document.getElementById('fDesc').value.trim();
   o.pre1d=document.getElementById('f1d').checked;o.pre1h=document.getElementById('f1h').checked;o.pre10m=document.getElementById('f10').checked;
   if(!editFut)S.future.push(o);
   closeM();save();A.toast('İleri alarm kaydedildi: '+leftTxt(at));
@@ -467,8 +477,12 @@ function renderCal(){
   }
 }
 function testSound(k){if(A.testSound)A.testSound(k)}
+function renderSnd(){var w=document.getElementById('sndSet');w.innerHTML='';
+  ['water','buzz'].forEach(function(k){var b=document.createElement('button');
+    b.className='btn'+((S.sound||'water')===k?'':' g');b.textContent=(k==='water'?'💧 Su sesi':'🔔 Buzzer')+((S.sound||'water')===k?' ✓':'');
+    b.onclick=function(){S.sound=k;save()};w.appendChild(b)})}
 
-function render(){renderMain();renderPresets();renderNear();renderFuture();renderCal()}
+function render(){renderSnd();renderMain();renderPresets();renderNear();renderFuture();renderCal()}
 load();render();
 setInterval(function(){renderMain();renderNear()},30000);
 </script>
