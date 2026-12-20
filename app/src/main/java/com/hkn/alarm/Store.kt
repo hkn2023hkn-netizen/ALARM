@@ -24,9 +24,9 @@ object Store {
         main.put("h", 7); main.put("m", 0); main.put("enabled", false); main.put("days", JSONArray())
         o.put("main", main)
         val pr = JSONArray()
-        val defs = intArrayOf(6, 6, 7, 7, 8, 12, 18, 22)
-        val mins = intArrayOf(0, 30, 0, 30, 0, 0, 0, 0)
-        for (i in 0 until 8) {
+        val defs = intArrayOf(6, 7, 8, 12, 18, 22)
+        val mins = intArrayOf(0, 0, 0, 0, 0, 0)
+        for (i in 0 until 6) {
             val p = JSONObject()
             p.put("h", defs[i]); p.put("m", mins[i]); p.put("enabled", false); p.put("name", "")
             pr.put(p)
